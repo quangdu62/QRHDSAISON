@@ -253,6 +253,26 @@
             font-weight: bold;
             word-break: break-all;
         }
+        .cavet-upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .btn-upload-cavet {
+            margin-top: 0 !important;
+            padding: 12px 8px !important;
+            background-color: #0284c7 !important;
+            font-size: 13.5px !important;
+            border-radius: 8px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .btn-upload-cavet:hover {
+            background-color: #0369a1 !important;
+        }
         #camera-capture-container {
             display: none;
             flex-direction: column;
@@ -474,7 +494,7 @@
     <!-- ================= TAB 2: SCAN CÀ VẸT (KHỔ A4 CÁCH 4 VIỀN 2CM) ================= -->
     <div id="tab-cavet-section" style="display: none;">
         <h2 style="color: #d97706;">SCAN CÀ VẸT XE</h2>
-        <div class="sub-title" style="border-bottom-color: #d97706;">Chụp tự động cắt viền & xuất PDF A4 (cách lề 2cm)</div>
+        <div class="sub-title" style="border-bottom-color: #d97706;">Chụp khung viền xanh hoặc tải ảnh có sẵn & xuất PDF A4</div>
 
         <!-- Ô NHẬP THÔNG TIN ĐẶT TÊN FILE PDF (MRC [Số Hợp Đồng] [Tên Khách Hàng]) -->
         <div class="cavet-info-box">
@@ -489,11 +509,24 @@
             </div>
         </div>
 
+        <!-- NÚT 1: CHỤP CAMERA LẤY ĐÚNG KHUNG VIỀN XANH -->
         <button type="button" onclick="openCavetCaptureModal()" style="margin-top: 5px; background-color: #d97706; font-size: 16px;">
-            📸 Chụp Ảnh 2 Mặt Cà Vẹt
+            📸 Chụp Camera 2 Mặt Cà Vẹt
         </button>
 
-        <!-- KHUNG CAMERA CHỤP 2 MẶT CÀ VẸT (LÕI TỪ TRANG 9) -->
+        <!-- NÚT 2: TẢI ẢNH CÓ SẴN TRONG MÁY -->
+        <div class="cavet-upload-grid">
+            <button type="button" class="btn-upload-cavet" onclick="document.getElementById('cavet-file-front').click()">
+                📁 Tải Mặt Trước từ máy
+            </button>
+            <button type="button" class="btn-upload-cavet" onclick="document.getElementById('cavet-file-back').click()">
+                📁 Tải Mặt Sau từ máy
+            </button>
+            <input type="file" id="cavet-file-front" accept="image/*" style="display: none;" onchange="handleCavetFileUpload(this, 1)">
+            <input type="file" id="cavet-file-back" accept="image/*" style="display: none;" onchange="handleCavetFileUpload(this, 2)">
+        </div>
+
+        <!-- KHUNG CAMERA CHỤP 2 MẶT CÀ VẸT (LẤY ĐÚNG ẢNH TRONG VIỀN XANH) -->
         <div id="camera-capture-container">
             <div id="capture-step-title" style="color: #fbbf24; font-weight: bold; font-size: 14px; text-align: center;">
                 🏍️ BƯỚC 1/2: ĐANG CHỤP MẶT TRƯỚC CÀ VẸT
@@ -502,13 +535,13 @@
             <div id="capture-viewport" style="position: relative; width: 100%; max-width: 360px; margin: 0 auto; border-radius: 6px; overflow: hidden; background: #000;">
                 <video id="capture-video" autoplay playsinline muted style="width: 100%; display: block; object-fit: cover;"></video>
                 
-                <div id="capture-guide-box" style="position: absolute; top: 50%; left: 5%; width: 90%; aspect-ratio: 85.6 / 53.98; transform: translateY(-50%); border: 2.5px dashed #22c55e; border-radius: 6px; pointer-events: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);">
-                    <span id="guide-box-text" style="color: #ffffff; font-size: 12px; font-weight: bold; background: rgba(34, 197, 94, 0.85); padding: 4px 8px; border-radius: 4px;">Đặt MẶT TRƯỚC CÀ VẸT khớp khung xanh</span>
+                <div id="capture-guide-box" style="position: absolute; top: 50%; left: 5%; width: 90%; aspect-ratio: 170 / 123; transform: translateY(-50%); border: 2.5px dashed #22c55e; border-radius: 6px; pointer-events: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);">
+                    <span id="guide-box-text" style="color: #ffffff; font-size: 12px; font-weight: bold; background: rgba(34, 197, 94, 0.85); padding: 4px 8px; border-radius: 4px;">Căn MẶT TRƯỚC CÀ VẸT vừa khít viền xanh</span>
                 </div>
             </div>
 
             <button type="button" id="btn-snap-photo" onclick="snapCavetStep()" style="margin-top: 4px; padding: 12px; background: #22c55e; font-size: 15px;">
-                📸 Bấm Chụp Mặt Trước (Tự Cắt Viền)
+                📸 Bấm Chụp Mặt Trước
             </button>
             <button type="button" onclick="closeCavetCaptureModal()" style="margin-top: 2px; padding: 9px; background: #dc2626; font-size: 13px;">
                 Hủy / Đóng Camera
@@ -525,13 +558,13 @@
                 <!-- MẶT TRƯỚC -->
                 <div class="cavet-card-box">
                     <img id="img-cavet-front-view" style="display: none;" alt="Mặt trước Cà vẹt">
-                    <span id="txt-cavet-front-empty" class="cavet-placeholder-text">Chưa chụp ảnh mặt trước Cà vẹt</span>
+                    <span id="txt-cavet-front-empty" class="cavet-placeholder-text">Chưa có ảnh mặt trước Cà vẹt</span>
                 </div>
 
                 <!-- MẶT SAU -->
                 <div class="cavet-card-box">
                     <img id="img-cavet-back-view" style="display: none;" alt="Mặt sau Cà vẹt">
-                    <span id="txt-cavet-back-empty" class="cavet-placeholder-text">Chưa chụp ảnh mặt sau Cà vẹt</span>
+                    <span id="txt-cavet-back-empty" class="cavet-placeholder-text">Chưa có ảnh mặt sau Cà vẹt</span>
                 </div>
             </div>
         </div>
@@ -611,7 +644,6 @@
         btnCavet.classList.remove('active', 'cavet-active');
 
         if (tabName === 'cavet') {
-            // Tự động đồng bộ Số HĐ & Tên KH từ tab QR sang nếu bên Scan cà vẹt đang trống
             const qrHd = (document.getElementById('contract')?.value || '').trim().toUpperCase();
             const qrKh = (document.getElementById('name')?.value || '').trim().toUpperCase();
             const cvHd = document.getElementById('cavet_contract');
@@ -728,7 +760,7 @@
         resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // ================= THUẬT TOÁN CHỤP & SCAN CÀ VẸT (LÕI TỪ TRANG 9) =================
+    // ================= CHỤP ĐÚNG KHUNG VIỀN XANH & UPLOAD ẢNH CÀ VẸT =================
     let cavetStream = null;
     let cavetStep = 1;
 
@@ -763,7 +795,7 @@
             container.style.display = 'flex';
             container.scrollIntoView({ behavior: 'smooth' });
         } catch (err) {
-            alert("Không thể mở Camera chụp ảnh. Vui lòng cấp quyền camera cho trình duyệt!");
+            alert("Không thể mở Camera trực tiếp. Bạn có thể bấm nút 'Tải Mặt Trước / Mặt Sau từ máy' bên dưới!");
         }
     }
 
@@ -783,17 +815,18 @@
         if (cavetStep === 1) {
             title.innerText = "🏍️ BƯỚC 1/2: ĐANG CHỤP MẶT TRƯỚC CÀ VẸT";
             title.style.color = "#fbbf24";
-            btnSnap.innerText = "📸 Bấm Chụp Mặt Trước (Tự Cắt Viền)";
-            guideText.innerText = "Đặt MẶT TRƯỚC CÀ VẸT khớp khung xanh";
+            btnSnap.innerText = "📸 Bấm Chụp Mặt Trước";
+            guideText.innerText = "Căn MẶT TRƯỚC CÀ VẸT vừa khít viền xanh";
         } else {
             title.innerText = "🏍️ BƯỚC 2/2: ĐANG CHỤP MẶT SAU CÀ VẸT";
             title.style.color = "#38bdf8";
-            btnSnap.innerText = "📸 Bấm Chụp Mặt Sau (Tự Cắt Viền)";
-            guideText.innerText = "Lật MẶT SAU CÀ VẸT khớp khung xanh";
+            btnSnap.innerText = "📸 Bấm Chụp Mặt Sau";
+            guideText.innerText = "Căn MẶT SAU CÀ VẸT vừa khít viền xanh";
         }
     }
 
-    function extractGuideBoxFromVideo(video, guideBox) {
+    // Cắt CHÍNH XÁC vùng nằm bên trong khung viền xanh (không tự dò cắt viền)
+    function extractExactGuideBoxFromVideo(video, guideBox) {
         const vw = video.videoWidth;
         const vh = video.videoHeight;
         const videoRect = video.getBoundingClientRect();
@@ -808,141 +841,21 @@
         const offsetX = (renderedWidth - videoRect.width) / 2;
         const offsetY = (renderedHeight - videoRect.height) / 2;
 
-        const padW = guideRect.width * 0.04;
-        const padH = guideRect.height * 0.04;
-
-        const relX = (guideRect.left - videoRect.left - padW) + offsetX;
-        const relY = (guideRect.top - videoRect.top - padH) + offsetY;
-        const relW = guideRect.width + (padW * 2);
-        const relH = guideRect.height + (padH * 2);
+        const relX = (guideRect.left - videoRect.left) + offsetX;
+        const relY = (guideRect.top - videoRect.top) + offsetY;
 
         const sx = Math.max(0, Math.floor(relX * coverScale));
         const sy = Math.max(0, Math.floor(relY * coverScale));
-        const sw = Math.min(vw - sx, Math.floor(relW * coverScale));
-        const sh = Math.min(vh - sy, Math.floor(relH * coverScale));
-
-        const rawCanvas = document.createElement('canvas');
-        rawCanvas.width = sw;
-        rawCanvas.height = sh;
-        const ctx = rawCanvas.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
-
-        return rawCanvas;
-    }
-
-    function detectCardEdgesAndCrop(sourceCanvas) {
-        const w = sourceCanvas.width;
-        const h = sourceCanvas.height;
-        const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
-        const imgData = ctx.getImageData(0, 0, w, h).data;
-
-        function getPixel(x, y) {
-            const idx = (y * w + x) * 4;
-            return { r: imgData[idx], g: imgData[idx + 1], b: imgData[idx + 2] };
-        }
-
-        function colorDiff(p1, p2) {
-            return Math.abs(p1.r - p2.r) + Math.abs(p1.g - p2.g) + Math.abs(p1.b - p2.b);
-        }
-
-        const maxScanX = Math.floor(w * 0.18);
-        const maxScanY = Math.floor(h * 0.18);
-        const edgeThreshold = 42;
-
-        let topEdge = Math.floor(h * 0.035);
-        let topScores = [];
-        for (let x = Math.floor(w * 0.2); x < Math.floor(w * 0.8); x += 8) {
-            const bgRef = getPixel(x, 2);
-            for (let y = 4; y < maxScanY; y += 2) {
-                const cur = getPixel(x, y);
-                const next = getPixel(x, y + 3);
-                if (colorDiff(cur, bgRef) > edgeThreshold || colorDiff(cur, next) > 35) {
-                    topScores.push(y);
-                    break;
-                }
-            }
-        }
-
-        let bottomEdge = h - Math.floor(h * 0.035);
-        let bottomScores = [];
-        for (let x = Math.floor(w * 0.2); x < Math.floor(w * 0.8); x += 8) {
-            const bgRef = getPixel(x, h - 3);
-            for (let y = h - 5; y > h - maxScanY; y -= 2) {
-                const cur = getPixel(x, y);
-                const prev = getPixel(x, y - 3);
-                if (colorDiff(cur, bgRef) > edgeThreshold || colorDiff(cur, prev) > 35) {
-                    bottomScores.push(y);
-                    break;
-                }
-            }
-        }
-
-        let leftEdge = Math.floor(w * 0.035);
-        let leftScores = [];
-        for (let y = Math.floor(h * 0.2); y < Math.floor(h * 0.8); y += 8) {
-            const bgRef = getPixel(2, y);
-            for (let x = 4; x < maxScanX; x += 2) {
-                const cur = getPixel(x, y);
-                const next = getPixel(x + 3, y);
-                if (colorDiff(cur, bgRef) > edgeThreshold || colorDiff(cur, next) > 35) {
-                    leftScores.push(x);
-                    break;
-                }
-            }
-        }
-
-        let rightEdge = w - Math.floor(w * 0.035);
-        let rightScores = [];
-        for (let y = Math.floor(h * 0.2); y < Math.floor(h * 0.8); y += 8) {
-            const bgRef = getPixel(w - 3, y);
-            for (let x = w - 5; x > w - maxScanX; x -= 2) {
-                const cur = getPixel(x, y);
-                const prev = getPixel(x - 3, y);
-                if (colorDiff(cur, bgRef) > edgeThreshold || colorDiff(cur, prev) > 35) {
-                    rightScores.push(x);
-                    break;
-                }
-            }
-        }
-
-        function getMedian(arr, fallback) {
-            if (!arr || arr.length < 5) return fallback;
-            arr.sort((a, b) => a - b);
-            return arr[Math.floor(arr.length / 2)];
-        }
-
-        const insetX = Math.floor(w * 0.012);
-        const insetY = Math.floor(h * 0.012);
-
-        topEdge = Math.min(maxScanY, getMedian(topScores, topEdge) + insetY);
-        bottomEdge = Math.max(h - maxScanY, getMedian(bottomScores, bottomEdge) - insetY);
-        leftEdge = Math.min(maxScanX, getMedian(leftScores, leftEdge) + insetX);
-        rightEdge = Math.max(w - maxScanX, getMedian(rightScores, rightEdge) - insetX);
-
-        let cropW = rightEdge - leftEdge;
-        let cropH = bottomEdge - topEdge;
-
-        // Giữ đúng tỷ lệ 170mm x 123mm để khớp khung A4
-        const stdRatio = 170 / 123;
-        const currentRatio = cropW / cropH;
-
-        if (currentRatio > stdRatio) {
-            const targetW = Math.floor(cropH * stdRatio);
-            leftEdge += Math.floor((cropW - targetW) / 2);
-            cropW = targetW;
-        } else {
-            const targetH = Math.floor(cropW / stdRatio);
-            topEdge += Math.floor((cropH - targetH) / 2);
-            cropH = targetH;
-        }
+        const sw = Math.min(vw - sx, Math.floor(guideRect.width * coverScale));
+        const sh = Math.min(vh - sy, Math.floor(guideRect.height * coverScale));
 
         const outCanvas = document.createElement('canvas');
         outCanvas.width = 1700;
         outCanvas.height = 1230;
-        const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
-        outCtx.imageSmoothingEnabled = true;
-        outCtx.imageSmoothingQuality = 'high';
-        outCtx.drawImage(sourceCanvas, leftEdge, topEdge, cropW, cropH, 0, 0, outCanvas.width, outCanvas.height);
+        const ctx = outCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outCanvas.width, outCanvas.height);
 
         return outCanvas;
     }
@@ -1030,33 +943,66 @@
         return finalCanvas;
     }
 
+    function setCavetSideImage(sideNum, imgBase64) {
+        if (sideNum === 1) {
+            document.getElementById('img-cavet-front-view').src = imgBase64;
+            document.getElementById('img-cavet-front-view').style.display = 'block';
+            document.getElementById('txt-cavet-front-empty').style.display = 'none';
+        } else {
+            document.getElementById('img-cavet-back-view').src = imgBase64;
+            document.getElementById('img-cavet-back-view').style.display = 'block';
+            document.getElementById('txt-cavet-back-empty').style.display = 'none';
+        }
+        scaleCavetA4Preview();
+    }
+
     function snapCavetStep() {
         const video = document.getElementById('capture-video');
         const guideBox = document.getElementById('capture-guide-box');
         if (!video.videoWidth || !video.videoHeight) return;
 
-        const rawRegionCanvas = extractGuideBoxFromVideo(video, guideBox);
-        const edgeCroppedCanvas = detectCardEdgesAndCrop(rawRegionCanvas);
-        const scannerCanvas = applyScannerEffectAndRoundCorners(edgeCroppedCanvas);
+        // Lấy đúng ảnh trong khung viền xanh
+        const exactRegionCanvas = extractExactGuideBoxFromVideo(video, guideBox);
+        const scannerCanvas = applyScannerEffectAndRoundCorners(exactRegionCanvas);
         const imgBase64 = scannerCanvas.toDataURL('image/jpeg', 0.96);
 
         if (cavetStep === 1) {
-            document.getElementById('img-cavet-front-view').src = imgBase64;
-            document.getElementById('img-cavet-front-view').style.display = 'block';
-            document.getElementById('txt-cavet-front-empty').style.display = 'none';
-
+            setCavetSideImage(1, imgBase64);
             cavetStep = 2;
             updateCavetStepUI();
-            showToast("✅ Đã cắt & làm nét Mặt Trước Cà Vẹt! Hãy lật MẶT SAU.");
+            showToast("✅ Đã lưu Mặt Trước trong viền xanh! Hãy chụp tiếp MẶT SAU.");
         } else {
-            document.getElementById('img-cavet-back-view').src = imgBase64;
-            document.getElementById('img-cavet-back-view').style.display = 'block';
-            document.getElementById('txt-cavet-back-empty').style.display = 'none';
-
+            setCavetSideImage(2, imgBase64);
             closeCavetCaptureModal();
-            scaleCavetA4Preview();
-            showToast("🎉 Hoàn tất Scan 2 mặt Cà Vẹt!");
+            showToast("🎉 Hoàn tất chụp 2 mặt Cà Vẹt!");
         }
+    }
+
+    // Xử lý Upload ảnh có sẵn từ máy cho Mặt Trước (1) hoặc Mặt Sau (2)
+    function handleCavetFileUpload(input, sideNum) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+
+        img.onload = function () {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1700;
+            canvas.height = 1230;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const scannerCanvas = applyScannerEffectAndRoundCorners(canvas);
+            const imgBase64 = scannerCanvas.toDataURL('image/jpeg', 0.96);
+            setCavetSideImage(sideNum, imgBase64);
+
+            URL.revokeObjectURL(url);
+            input.value = '';
+            showToast(sideNum === 1 ? "✅ Đã tải lên Mặt Trước Cà Vẹt!" : "✅ Đã tải lên Mặt Sau Cà Vẹt!");
+        };
+        img.src = url;
     }
 
     async function printOrExportCavet() {
@@ -1111,7 +1057,6 @@
             return;
         }
 
-        // Trên máy tính: đổi tiêu đề trang để trình duyệt tự đặt tên file PDF khi Lưu thành PDF
         document.title = baseName;
         setTimeout(() => {
             window.print();
