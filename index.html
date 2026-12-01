@@ -277,9 +277,9 @@
         }
         .btn-rotate-cavet {
             margin-top: 0 !important;
-            padding: 9px 8px !important;
+            padding: 10px 8px !important;
             background-color: #475569 !important;
-            font-size: 12.5px !important;
+            font-size: 13.5px !important;
             border-radius: 8px !important;
         }
         .btn-rotate-cavet:hover {
@@ -538,13 +538,13 @@
             <input type="file" id="cavet-file-back" accept="image/*" style="display: none;" onchange="handleCavetFileUpload(this, 2)">
         </div>
 
-        <!-- NÚT XOAY 180° PHÒNG KHI ẢNH BỊ LỘN NGƯỢC ĐẦU -->
+        <!-- NÚT XOAY 4 CHIỀU (MỖI LẦN BẤM XOAY 90° ĐỂ CHỌN MẶT CHUẨN) -->
         <div class="cavet-upload-grid" style="margin-top: 6px;">
-            <button type="button" class="btn-rotate-cavet" onclick="flipCavetSide180(1)">
-                🔄 Lật ngược Mặt Trước 180°
+            <button type="button" class="btn-rotate-cavet" onclick="rotateCavetSide90(1)">
+                🔄 Xoay mặt trước
             </button>
-            <button type="button" class="btn-rotate-cavet" onclick="flipCavetSide180(2)">
-                🔄 Lật ngược Mặt Sau 180°
+            <button type="button" class="btn-rotate-cavet" onclick="rotateCavetSide90(2)">
+                🔄 Xoay mặt sau
             </button>
         </div>
 
@@ -793,6 +793,9 @@
     // ================= CHỤP CAMERA VIỀN XANH & LÕI OPENCV NẮN 4 GÓC PHẲNG CHUẨN SCANNER =================
     let cavetStream = null;
     let cavetStep = 1;
+    // Lưu ảnh gốc chưa bo góc để xoay 4 chiều (90° -> 180° -> 270° -> 360°) không làm méo góc bo
+    const cavetRawData = { 1: null, 2: null };
+    const cavetRotAngle = { 1: 0, 2: 0 };
 
     async function openCavetCaptureModal() {
         stopPage8ContractScanner();
@@ -921,7 +924,6 @@
         return { canvas, wasRotated: isPortrait };
     }
 
-    // Sắp xếp 4 đỉnh đa giác theo thứ tự: [Trên-Trái, Trên-Phải, Dưới-Phải, Dưới-Trái]
     function orderQuadPoints(pts) {
         const sumSorted = [...pts].sort((a, b) => (a.x + a.y) - (b.x + b.y));
         const diffSorted = [...pts].sort((a, b) => (a.y - a.x) - (b.y - b.x));
@@ -946,13 +948,12 @@
                 let bestQuad = null;
                 let bestScore = 0;
 
-                // CHIẾN LƯỢC A: Tách vùng màu vàng-cam đặc trưng của phôi Cà vẹt (loại bỏ hoàn toàn bao ép plastic & mặt bàn)
+                // CHIẾN LƯỢC A: Tách vùng màu vàng-cam đặc trưng của phôi Cà vẹt
                 hsv = new cv.Mat();
                 cv.cvtColor(src, hsv, cv.COLOR_RGBA2RGB);
                 cv.cvtColor(hsv, hsv, cv.COLOR_RGB2HSV);
 
                 maskWarm = new cv.Mat();
-                // Dải màu vàng/cam của cà vẹt xe máy Việt Nam (H: 8..38, S: 35..255, V: 90..255)
                 let low = new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [8, 35, 90, 0]);
                 let high = new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [38, 255, 255, 255]);
                 cv.inRange(hsv, low, high, maskWarm);
@@ -976,7 +977,6 @@
                         const rW = Math.max(rect.size.width, rect.size.height);
                         const rH = Math.min(rect.size.width, rect.size.height);
                         const ratio = rW / Math.max(1, rH);
-                        // Tỷ lệ thẻ cà vẹt nằm ngang khoảng 1.25 -> 1.65
                         if (ratio >= 1.15 && ratio <= 1.75 && area > bestScore) {
                             bestScore = area;
                             bestQuad = boxPts.map(p => ({ x: p.x, y: p.y }));
@@ -987,7 +987,7 @@
                 contours.delete();
                 hierarchy.delete();
 
-                // CHIẾN LƯỢC B: Nếu không bắt được theo màu, dùng Canny Edge + tìm đa giác 4 đỉnh (approxPolyDP)
+                // CHIẾN LƯỢC B: Canny Edge + tìm đa giác 4 đỉnh (approxPolyDP)
                 if (!bestQuad) {
                     gray = new cv.Mat();
                     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
@@ -1029,7 +1029,6 @@
 
                 if (bestQuad && bestQuad.length === 4) {
                     const ordered = orderQuadPoints(bestQuad);
-                    // Nếu thẻ bị xoay dọc trong khung, đổi thứ tự đỉnh để ép thành ngang
                     const topW = Math.hypot(ordered[1].x - ordered[0].x, ordered[1].y - ordered[0].y);
                     const leftH = Math.hypot(ordered[3].x - ordered[0].x, ordered[3].y - ordered[0].y);
 
@@ -1083,7 +1082,6 @@
             }
         }
 
-        // Dự phòng nếu OpenCV đang tải: lọc theo điểm ảnh màu vàng-cam của phôi cà vẹt
         return fallbackWarmColorCrop(sourceCanvas);
     }
 
@@ -1098,7 +1096,6 @@
             for (let x = 0; x < w; x += 3) {
                 const i = (y * w + x) * 4;
                 const r = data[i], g = data[i + 1], b = data[i + 2];
-                // Phát hiện sắc vàng/cam phôi cà vẹt (R nổi trội hơn B rõ rệt)
                 if (r > 135 && g > 105 && (r - b) > 38 && (g - b) > 18) {
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
@@ -1215,6 +1212,42 @@
         return finalCanvas;
     }
 
+    function applyRoundedCornersOnly(canvas) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const finalCanvas = document.createElement('canvas');
+        finalCanvas.width = w;
+        finalCanvas.height = h;
+        const fCtx = finalCanvas.getContext('2d');
+
+        fCtx.fillStyle = '#ffffff';
+        fCtx.fillRect(0, 0, w, h);
+
+        const radius = Math.round(w * (5 / 170));
+        fCtx.save();
+        fCtx.beginPath();
+        fCtx.moveTo(radius, 0);
+        fCtx.lineTo(w - radius, 0);
+        fCtx.quadraticCurveTo(w, 0, w, radius);
+        fCtx.lineTo(w, h - radius);
+        fCtx.quadraticCurveTo(w, h, w - radius, h);
+        fCtx.lineTo(radius, h);
+        fCtx.quadraticCurveTo(0, h, 0, h - radius);
+        fCtx.lineTo(0, radius);
+        fCtx.quadraticCurveTo(0, 0, radius, 0);
+        fCtx.closePath();
+        fCtx.clip();
+
+        fCtx.drawImage(canvas, 0, 0);
+
+        fCtx.strokeStyle = '#cbd5e1';
+        fCtx.lineWidth = 3;
+        fCtx.stroke();
+        fCtx.restore();
+
+        return finalCanvas;
+    }
+
     function setCavetSideImage(sideNum, imgBase64) {
         if (sideNum === 1) {
             document.getElementById('img-cavet-front-view').src = imgBase64;
@@ -1228,26 +1261,41 @@
         scaleCavetA4Preview();
     }
 
-    // Lật ngược 180 độ nếu ảnh xoay ngang bị ngược đầu chữ
-    function flipCavetSide180(sideNum) {
-        const imgEl = document.getElementById(sideNum === 1 ? 'img-cavet-front-view' : 'img-cavet-back-view');
-        if (!imgEl || !imgEl.src || imgEl.style.display === 'none') {
-            showToast("⚠️ Chưa có ảnh để lật!");
+    // Xoay 4 chiều (mỗi lần bấm xoay 90° theo chiều kim đồng hồ: 90° -> 180° -> 270° -> 360°)
+    function rotateCavetSide90(sideNum) {
+        const rawSrc = cavetRawData[sideNum];
+        if (!rawSrc) {
+            showToast("⚠️ Chưa có ảnh để xoay!");
             return;
         }
+        cavetRotAngle[sideNum] = (cavetRotAngle[sideNum] + 90) % 360;
+        const angle = cavetRotAngle[sideNum];
+
         const tempImg = new Image();
         tempImg.onload = function () {
             const c = document.createElement('canvas');
-            c.width = tempImg.width;
-            c.height = tempImg.height;
+            c.width = 1700;
+            c.height = 1230;
             const ctx = c.getContext('2d');
-            ctx.translate(c.width, c.height);
-            ctx.rotate(Math.PI);
-            ctx.drawImage(tempImg, 0, 0);
-            imgEl.src = c.toDataURL('image/jpeg', 0.96);
-            showToast("🔄 Đã lật ngược ảnh 180°!");
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate((angle * Math.PI) / 180);
+
+            if (angle === 90 || angle === 270) {
+                // Khi xoay 90° hoặc 270°, vẽ vừa khít khung 1700x1230
+                ctx.drawImage(tempImg, -c.height / 2, -c.width / 2, c.height, c.width);
+            } else {
+                ctx.drawImage(tempImg, -c.width / 2, -c.height / 2, c.width, c.height);
+            }
+
+            const roundedCanvas = applyRoundedCornersOnly(c);
+            setCavetSideImage(sideNum, roundedCanvas.toDataURL('image/jpeg', 0.96));
+            const sideLabel = sideNum === 1 ? "mặt trước" : "mặt sau";
+            showToast(`🔄 Đã xoay ${sideLabel} (${angle === 0 ? 360 : angle}°)`);
         };
-        tempImg.src = imgEl.src;
+        tempImg.src = rawSrc;
     }
 
     // Chụp camera: KHÔNG tự cắt viền, lấy đúng khung xanh
@@ -1261,11 +1309,15 @@
         const imgBase64 = scannerCanvas.toDataURL('image/jpeg', 0.96);
 
         if (cavetStep === 1) {
+            cavetRawData[1] = imgBase64;
+            cavetRotAngle[1] = 0;
             setCavetSideImage(1, imgBase64);
             cavetStep = 2;
             updateCavetStepUI();
             showToast("✅ Đã lưu Mặt Trước trong viền xanh! Hãy chụp tiếp MẶT SAU.");
         } else {
+            cavetRawData[2] = imgBase64;
+            cavetRotAngle[2] = 0;
             setCavetSideImage(2, imgBase64);
             closeCavetCaptureModal();
             showToast("🎉 Hoàn tất chụp 2 mặt Cà Vẹt!");
@@ -1282,15 +1334,13 @@
         const url = URL.createObjectURL(file);
 
         img.onload = function () {
-            // Bước 1: Kiểm tra dọc/ngang -> Tự xoay ngang chống bóp A4
             const { canvas: orientedCanvas, wasRotated } = normalizeUploadedOrientation(img);
-
-            // Bước 2: Dùng OpenCV tìm 4 góc ruột cà vẹt (bỏ bao plastic) & biến đổi phối cảnh phẳng
             const warpedCanvas = scanDocumentWithOpenCV(orientedCanvas);
-
-            // Bước 3: Làm sáng nét chuẩn Scanner & bo góc
             const scannerCanvas = applyScannerEffectAndRoundCorners(warpedCanvas);
             const imgBase64 = scannerCanvas.toDataURL('image/jpeg', 0.96);
+
+            cavetRawData[sideNum] = imgBase64;
+            cavetRotAngle[sideNum] = 0;
             setCavetSideImage(sideNum, imgBase64);
 
             URL.revokeObjectURL(url);
@@ -1338,441 +1388,4 @@
                 const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
                 if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
                     await navigator.share({ files: [pdfFile], title: fileName });
-                } else {
-                    pdf.save(fileName);
-                }
-                showToast("✅ Đã xuất file: " + fileName);
-            } catch (e) {
-                chamber.innerHTML = '';
-                document.title = baseName;
-                window.print();
-                setTimeout(() => { document.title = ORIGINAL_PAGE_TITLE; }, 1000);
-            } finally {
-                btn.innerText = oldText;
-                btn.disabled = false;
-            }
-            return;
-        }
-
-        document.title = baseName;
-        setTimeout(() => {
-            window.print();
-            setTimeout(() => {
-                document.title = ORIGINAL_PAGE_TITLE;
-            }, 1000);
-        }, 50);
-    }
-
-    // ================= BỘ QUÉT QR SIÊU NHẠY TỪ TRANG 8 =================
-    function fillPage8ContractResult(rawText) {
-        if (!rawText) return;
-        const cleanText = rawText.trim();
-        if (cleanText.includes('|')) {
-            const parts = cleanText.split('|');
-            if (parts[0] && document.getElementById('contract')) {
-                document.getElementById('contract').value = parts[0].trim();
-            }
-            if (parts.length >= 3 && parts[2] && document.getElementById('name')) {
-                document.getElementById('name').value = parts[2].trim().toUpperCase();
-            }
-        } else {
-            if (document.getElementById('contract')) {
-                document.getElementById('contract').value = cleanText;
-            }
-        }
-        showToast("✅ Đã quét xong Số Hợp Đồng / Số Thẻ!");
-    }
-
-    (function () {
-        'use strict';
-        const $ = id => document.getElementById(id);
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        const tick = () => new Promise(r => setTimeout(r, 0));
-        const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-
-        function mkCanvas(w, h) {
-            const c = document.createElement('canvas');
-            c.width = Math.max(1, Math.round(w));
-            c.height = Math.max(1, Math.round(h));
-            return c;
-        }
-        function ctx2d(c) { return c.getContext('2d', { willReadFrequently: true }); }
-
-        function clampRoi(r, W, H) {
-            const x = clamp(r.x, 0, W - 2), y = clamp(r.y, 0, H - 2);
-            return { x, y, w: Math.max(2, Math.min(r.w, W - x)), h: Math.max(2, Math.min(r.h, H - y)) };
-        }
-
-        function makeRoiCanvas(src, roi, targetLong) {
-            let scale = clamp(targetLong / Math.max(roi.w, roi.h), 0.25, 4);
-            const ow = Math.max(8, Math.round(roi.w * scale));
-            const oh = Math.max(8, Math.round(roi.h * scale));
-            const c = mkCanvas(ow, oh);
-            const ctx = ctx2d(c);
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(src, roi.x, roi.y, roi.w, roi.h, 0, 0, ow, oh);
-            return c;
-        }
-
-        function toGray(id) {
-            const d = id.data, n = d.length >> 2, g = new Uint8ClampedArray(n);
-            for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
-            return g;
-        }
-        function grayToCanvas(g, w, h) {
-            const c = mkCanvas(w, h), ctx = ctx2d(c), id = ctx.createImageData(w, h), d = id.data;
-            for (let i = 0, j = 0; i < g.length; i++, j += 4) { d[j] = d[j + 1] = d[j + 2] = g[i]; d[j + 3] = 255; }
-            ctx.putImageData(id, 0, 0);
-            return c;
-        }
-        function invert(g) {
-            const o = new Uint8ClampedArray(g.length);
-            for (let i = 0; i < g.length; i++) o[i] = 255 - g[i];
-            return o;
-        }
-        function pctRange(hist, total, p) {
-            let s = 0, lo = 0, hi = hist.length - 1;
-            for (let i = 0; i < hist.length; i++) { s += hist[i]; if (s >= total * p) { lo = i; break; } }
-            s = 0;
-            for (let i = hist.length - 1; i >= 0; i--) { s += hist[i]; if (s >= total * p) { hi = i; break; } }
-            return [lo, hi];
-        }
-        function stretch(g) {
-            const hist = new Uint32Array(256);
-            for (let i = 0; i < g.length; i++) hist[g[i]]++;
-            let [lo, hi] = pctRange(hist, g.length, 0.01);
-            if (hi - lo < 12) { const m = (hi + lo) / 2; lo = m - 6; hi = m + 6; }
-            const lut = new Uint8ClampedArray(256);
-            for (let i = 0; i < 256; i++) lut[i] = clamp(((i - lo) * 255) / (hi - lo), 0, 255);
-            const o = new Uint8ClampedArray(g.length);
-            for (let i = 0; i < g.length; i++) o[i] = lut[g[i]];
-            return o;
-        }
-        function boxBlur(g, w, h, r) {
-            const W = w + 1, I = new Float64Array(W * (h + 1));
-            for (let y = 0; y < h; y++) {
-                let row = 0;
-                for (let x = 0; x < w; x++) { row += g[y * w + x]; I[(y + 1) * W + x + 1] = I[y * W + x + 1] + row; }
-            }
-            const out = new Float32Array(w * h);
-            for (let y = 0; y < h; y++) {
-                const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
-                for (let x = 0; x < w; x++) {
-                    const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
-                    const s = I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0];
-                    out[y * w + x] = s / ((x1 - x0) * (y1 - y0));
-                }
-            }
-            return out;
-        }
-        function flatField(g, w, h) {
-            const r = Math.max(8, Math.round(Math.min(w, h) / 10));
-            const bl = boxBlur(g, w, h, r);
-            const diff = new Float32Array(g.length), hist = new Uint32Array(256);
-            for (let i = 0; i < g.length; i++) {
-                const v = g[i] - bl[i];
-                diff[i] = v;
-                hist[clamp(Math.round(v) + 128, 0, 255)]++;
-            }
-            let [lo, hi] = pctRange(hist, g.length, 0.01);
-            lo -= 128; hi -= 128;
-            if (hi - lo < 12) { const m = (hi + lo) / 2; lo = m - 6; hi = m + 6; }
-            const o = new Uint8ClampedArray(g.length), k = 255 / (hi - lo);
-            for (let i = 0; i < g.length; i++) o[i] = clamp((diff[i] - lo) * k, 0, 255);
-            return o;
-        }
-        function adaptive(g, w, h, c) {
-            const r = Math.max(6, Math.round(Math.min(w, h) / 12));
-            const bl = boxBlur(g, w, h, r), o = new Uint8ClampedArray(g.length);
-            for (let i = 0; i < o.length; i++) o[i] = g[i] < bl[i] - c ? 0 : 255;
-            return o;
-        }
-
-        function newCache(c) { return { c, w: c.width, h: c.height, g: null, flat: null }; }
-        function getVariant(k, name) {
-            if (name === 'raw') return k.c;
-            if (!k.g) k.g = toGray(ctx2d(k.c).getImageData(0, 0, k.w, k.h));
-            const flat = () => k.flat || (k.flat = flatField(k.g, k.w, k.h));
-            let out;
-            switch (name) {
-                case 'inv': out = invert(stretch(k.g)); break;
-                case 'flat': out = flat(); break;
-                case 'flatinv': out = invert(flat()); break;
-                case 'adapt': out = adaptive(flat(), k.w, k.h, 4); break;
-                case 'adaptinv': out = invert(adaptive(flat(), k.w, k.h, 4)); break;
-                default: return k.c;
-            }
-            return grayToCanvas(out, k.w, k.h);
-        }
-        const V2D = ['raw', 'flat', 'inv', 'flatinv', 'adapt', 'adaptinv'];
-
-        const FORMATS_ALL = ['qr_code', 'data_matrix', 'code_128', 'code_39', 'code_93', 'itf', 'ean_13', 'ean_8', 'codabar', 'upc_a', 'upc_e'];
-        let nativeDet = null, nativeTried = false;
-        async function getNative() {
-            if (nativeTried) return nativeDet;
-            nativeTried = true;
-            try {
-                if ('BarcodeDetector' in window) {
-                    const sup = await BarcodeDetector.getSupportedFormats();
-                    const f = FORMATS_ALL.filter(x => sup.includes(x));
-                    if (f.length) nativeDet = new BarcodeDetector({ formats: f });
-                }
-            } catch (e) {}
-            return nativeDet;
-        }
-        function getZbar() {
-            const z = window.zbarWasm || window.zbar;
-            return z && z.scanImageData ? z : null;
-        }
-        let poly = null, polyTried = false;
-        function getPoly() {
-            if (polyTried) return poly;
-            polyTried = true;
-            try {
-                if (!getZbar() && window.barcodeDetectorPolyfill) {
-                    poly = new window.barcodeDetectorPolyfill.BarcodeDetectorPolyfill({
-                        formats: ['qr_code', 'code_128', 'code_39', 'code_93', 'itf', 'ean_13', 'ean_8', 'codabar', 'upc_a', 'upc_e']
-                    });
-                }
-            } catch (e) {}
-            return poly;
-        }
-        async function zbarDecode(canvas) {
-            const z = getZbar();
-            if (!z) return [];
-            try {
-                const id = ctx2d(canvas).getImageData(0, 0, canvas.width, canvas.height);
-                const syms = await z.scanImageData(id);
-                const out = [];
-                for (const s of syms) {
-                    let t = '';
-                    try { t = s.decode(); } catch (e) {
-                        try { t = new TextDecoder().decode(s.data); } catch (e2) {}
-                    }
-                    if (t) out.push({ text: t, format: 'qr_code' });
-                }
-                return out;
-            } catch (e) { return []; }
-        }
-        let zxReader = null;
-        function getZx() {
-            if (zxReader) return zxReader;
-            if (!window.ZXing) return null;
-            try {
-                const B = ZXing.BarcodeFormat, h = new Map();
-                h.set(ZXing.DecodeHintType.TRY_HARDER, true);
-                h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [B.QR_CODE, B.DATA_MATRIX, B.CODE_128, B.CODE_39, B.CODE_93, B.ITF, B.EAN_13, B.EAN_8, B.CODABAR]);
-                zxReader = new ZXing.MultiFormatReader();
-                zxReader.setHints(h);
-            } catch (e) { zxReader = null; }
-            return zxReader;
-        }
-        function zxDecode(canvas) {
-            const rd = getZx();
-            if (!rd) return [];
-            for (const Bin of [ZXing.HybridBinarizer, ZXing.GlobalHistogramBinarizer]) {
-                try {
-                    const src = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
-                    const r = rd.decodeWithState(new ZXing.BinaryBitmap(new Bin(src)));
-                    if (r && r.getText()) return [{ text: r.getText(), format: 'qr_code' }];
-                } catch (e) {} finally { try { rd.reset(); } catch (e) {} }
-            }
-            return [];
-        }
-        async function decodeCanvas(canvas) {
-            const res = [];
-            const nd = await getNative();
-            if (nd) {
-                try {
-                    const b = await nd.detect(canvas);
-                    for (const x of b) if (x.rawValue) res.push({ text: x.rawValue, format: x.format });
-                } catch (e) {}
-            }
-            res.push(...await zbarDecode(canvas));
-            const pl = getPoly();
-            if (pl) {
-                try {
-                    const b = await pl.detect(canvas);
-                    for (const x of b) if (x.rawValue) res.push({ text: x.rawValue, format: x.format });
-                } catch (e) {}
-            }
-            if (!res.length) res.push(...zxDecode(canvas));
-            return res;
-        }
-
-        function cleanText(t) {
-            let s = String(t || '').replace(/[\x00-\x1F\x7F]/g, '').trim();
-            if (s.length > 2 && s[0] === '*' && s[s.length - 1] === '*') s = s.slice(1, -1).trim();
-            return s;
-        }
-
-        const S2D = [
-            { sq: .85, v: 'raw' }, { sq: .85, v: 'flat' }, { sq: .85, v: 'inv' }, { sq: 1, v: 'raw' },
-            { sq: .85, v: 'flatinv' }, { sq: .6, v: 'flat' }, { sq: .85, v: 'adapt' }, { sq: 1, v: 'flat' },
-            { sq: .85, v: 'adaptinv' }, { sq: .6, v: 'inv' }, { sq: .4, v: 'flat' }, { sq: .6, v: 'flatinv' },
-            { w: 1, h: 1, v: 'flat' }, { w: 1, h: 1, v: 'inv' }
-        ];
-
-        function visibleRect(video) {
-            const vw = video.videoWidth, vh = video.videoHeight, r = video.getBoundingClientRect();
-            if (!r.width || !r.height) return { x: 0, y: 0, w: vw, h: vh };
-            const s = Math.max(r.width / vw, r.height / vh), w = r.width / s, h = r.height / s;
-            return { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
-        }
-        function specToRoi(sp, vis) {
-            let w, h;
-            if (sp.sq) { w = h = sp.sq * Math.min(vis.w, vis.h); } else { w = sp.w * vis.w; h = sp.h * vis.h; }
-            return { x: vis.x + (vis.w - w) / 2, y: vis.y + (vis.h - h) / 2, w, h };
-        }
-        function plan2D(iw, ih) {
-            const m = Math.min(iw, ih), P = [{ roi: { x: 0, y: 0, w: iw, h: ih }, target: 1400 }];
-            const axis = (len, side) => {
-                const step = side / 2, n = len > side ? Math.ceil((len - side) / step) + 1 : 1;
-                return n > 1 ? Array.from({ length: n }, (_, i) => side / 2 + i * (len - side) / (n - 1)) : [len / 2];
-            };
-            for (const s of [.8, .55, .38, .26]) {
-                const side = s * m, tiles = [];
-                for (const cy of axis(ih, side)) for (const cx of axis(iw, side)) tiles.push({ cx, cy });
-                tiles.sort((a, b) => Math.hypot(a.cx - iw / 2, a.cy - ih / 2) - Math.hypot(b.cx - iw / 2, b.cy - ih / 2));
-                for (const t of tiles) P.push({ roi: { x: t.cx - side / 2, y: t.cy - side / 2, w: side, h: side }, target: 900 });
-            }
-            return P;
-        }
-        async function loadImage(file) {
-            try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {}
-            return await new Promise((res, rej) => {
-                const img = new Image(), url = URL.createObjectURL(file);
-                img.onload = () => res(img);
-                img.onerror = rej;
-                img.src = url;
-            });
-        }
-
-        let stream = null, track = null, running = false, token = 0;
-
-        window.stopPage8ContractScanner = function () {
-            running = false; token++;
-            if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; track = null; }
-            const v = $('qr-p8-video');
-            if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; }
-            const box = $('qr-p8-reader-container');
-            if (box) box.style.display = 'none';
-        };
-
-        window.applyPage8Zoom = function (val) {
-            if (track && track.applyConstraints) {
-                track.applyConstraints({ advanced: [{ zoom: parseFloat(val) }] }).catch(() => {});
-            }
-        };
-
-        window.startPage8ContractScanner = async function () {
-            window.stopPage8ContractScanner();
-            const box = $('qr-p8-reader-container'), video = $('qr-p8-video'), zoomBox = $('p8-zoom-control-box'), status = $('p8-scan-status');
-            box.style.display = 'block';
-            box.scrollIntoView({ behavior: 'smooth' });
-            status.innerText = 'Đang khởi động camera + bộ giải mã...';
-
-            const tries = [
-                { video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false },
-                { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-                { video: { facingMode: 'environment' }, audio: false }
-            ];
-
-            try {
-                let lastErr;
-                for (const c of tries) {
-                    try { stream = await navigator.mediaDevices.getUserMedia(c); break; } catch (e) { lastErr = e; }
-                }
-                if (!stream) throw lastErr;
-
-                video.srcObject = stream;
-                await video.play();
-                track = stream.getVideoTracks()[0];
-                const caps = track && track.getCapabilities ? track.getCapabilities() : {};
-                const adv = [];
-                if (caps.focusMode && caps.focusMode.includes('continuous')) adv.push({ focusMode: 'continuous' });
-                if (caps.zoom && zoomBox) {
-                    zoomBox.style.display = 'flex';
-                    const sl = $('p8-zoom-slider');
-                    sl.min = caps.zoom.min; sl.max = caps.zoom.max; sl.step = caps.zoom.step || 0.1;
-                    const z = Math.min(2.0, caps.zoom.max);
-                    sl.value = z;
-                    adv.push({ zoom: z });
-                } else if (zoomBox) {
-                    zoomBox.style.display = 'none';
-                }
-                if (adv.length && track.applyConstraints) track.applyConstraints({ advanced: adv }).catch(() => {});
-                status.innerText = 'Đưa mã QR Hợp đồng / Thẻ / CCCD vào ô vuông';
-                running = true;
-                const my = ++token;
-                scanLoop(my);
-            } catch (err) {
-                status.innerText = 'Không mở được camera – hãy bấm "chọn ảnh" bên dưới';
-                alert('Không thể mở camera trực tiếp. Bạn bấm dòng chữ xanh bên dưới để chụp/chọn ảnh!');
-            }
-        };
-
-        async function scanLoop(my) {
-            const video = $('qr-p8-video');
-            let i = 0;
-            while (running && my === token) {
-                if (video.readyState >= 2 && video.videoWidth > 0) {
-                    const vis = visibleRect(video), vw = video.videoWidth, vh = video.videoHeight;
-                    const sp = S2D[i++ % S2D.length];
-                    const roi = clampRoi(specToRoi(sp, vis), vw, vh);
-                    const base = makeRoiCanvas(video, roi, 900);
-                    const hits = await decodeCanvas(getVariant(newCache(base), sp.v));
-                    for (const h of hits) {
-                        const txt = cleanText(h.text);
-                        if (txt.length >= 3) {
-                            if (my !== token) return;
-                            window.stopPage8ContractScanner();
-                            fillPage8ContractResult(txt);
-                            return;
-                        }
-                    }
-                    await tick();
-                }
-                await sleep(45);
-            }
-        }
-
-        window.scanPage8QRFromFile = async function (input) {
-            const f = input.files && input.files[0];
-            if (!f) return;
-            showToast('⏳ Đang quét nhiều vùng + nhiều bộ lọc, chờ vài giây...', 4000);
-            try {
-                const img = await loadImage(f);
-                const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
-                const plan = plan2D(iw, ih);
-                const t0 = performance.now();
-                for (const p of plan) {
-                    const base = makeRoiCanvas(img, clampRoi(p.roi, iw, ih), p.target);
-                    const cache = newCache(base);
-                    for (const v of V2D) {
-                        const hits = await decodeCanvas(getVariant(cache, v));
-                        for (const h of hits) {
-                            const txt = cleanText(h.text);
-                            if (txt.length >= 3) {
-                                window.stopPage8ContractScanner();
-                                fillPage8ContractResult(txt);
-                                input.value = '';
-                                return;
-                            }
-                        }
-                    }
-                    if (performance.now() - t0 > 18000) break;
-                    await tick();
-                }
-                alert('Không đọc được mã trong ảnh. Hãy chụp gần hơn, đủ sáng, tránh chói/bóng và giữ nét!');
-            } catch (e) {
-                alert('Lỗi đọc ảnh: ' + e);
-            }
-            input.value = '';
-        };
-    })();
-</script>
-
-</body>
-</html>
+                } else
