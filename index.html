@@ -273,6 +273,16 @@
         .btn-upload-cavet:hover {
             background-color: #0369a1 !important;
         }
+        .btn-rotate-cavet {
+            margin-top: 0 !important;
+            padding: 9px 8px !important;
+            background-color: #475569 !important;
+            font-size: 12.5px !important;
+            border-radius: 8px !important;
+        }
+        .btn-rotate-cavet:hover {
+            background-color: #334155 !important;
+        }
         #camera-capture-container {
             display: none;
             flex-direction: column;
@@ -494,7 +504,7 @@
     <!-- ================= TAB 2: SCAN CÀ VẸT (KHỔ A4 CÁCH 4 VIỀN 2CM) ================= -->
     <div id="tab-cavet-section" style="display: none;">
         <h2 style="color: #d97706;">SCAN CÀ VẸT XE</h2>
-        <div class="sub-title" style="border-bottom-color: #d97706;">Chụp khung viền xanh hoặc tải ảnh có sẵn & xuất PDF A4</div>
+        <div class="sub-title" style="border-bottom-color: #d97706;">Chụp lấy khung xanh hoặc tải ảnh (tự xoay ngang & cắt viền)</div>
 
         <!-- Ô NHẬP THÔNG TIN ĐẶT TÊN FILE PDF (MRC [Số Hợp Đồng] [Tên Khách Hàng]) -->
         <div class="cavet-info-box">
@@ -509,21 +519,31 @@
             </div>
         </div>
 
-        <!-- NÚT 1: CHỤP CAMERA LẤY ĐÚNG KHUNG VIỀN XANH -->
+        <!-- NÚT 1: CHỤP CAMERA LẤY ĐÚNG KHUNG VIỀN XANH (KHÔNG TỰ CẮT VIỀN) -->
         <button type="button" onclick="openCavetCaptureModal()" style="margin-top: 5px; background-color: #d97706; font-size: 16px;">
-            📸 Chụp Camera 2 Mặt Cà Vẹt
+            📸 Chụp Camera (Lấy đúng khung viền xanh)
         </button>
 
-        <!-- NÚT 2: TẢI ẢNH CÓ SẴN TRONG MÁY -->
+        <!-- NÚT 2: TẢI ẢNH CÓ SẴN TRONG MÁY (TỰ XOAY NGANG NẾU DỌC + TỰ CẮT VIỀN) -->
         <div class="cavet-upload-grid">
             <button type="button" class="btn-upload-cavet" onclick="document.getElementById('cavet-file-front').click()">
-                📁 Tải Mặt Trước từ máy
+                📁 Tải Mặt Trước (Tự cắt viền)
             </button>
             <button type="button" class="btn-upload-cavet" onclick="document.getElementById('cavet-file-back').click()">
-                📁 Tải Mặt Sau từ máy
+                📁 Tải Mặt Sau (Tự cắt viền)
             </button>
             <input type="file" id="cavet-file-front" accept="image/*" style="display: none;" onchange="handleCavetFileUpload(this, 1)">
             <input type="file" id="cavet-file-back" accept="image/*" style="display: none;" onchange="handleCavetFileUpload(this, 2)">
+        </div>
+
+        <!-- NÚT XOAY 180° PHÒNG KHI ẢNH BỊ LỘN NGƯỢC ĐẦU -->
+        <div class="cavet-upload-grid" style="margin-top: 6px;">
+            <button type="button" class="btn-rotate-cavet" onclick="flipCavetSide180(1)">
+                🔄 Lật ngược Mặt Trước 180°
+            </button>
+            <button type="button" class="btn-rotate-cavet" onclick="flipCavetSide180(2)">
+                🔄 Lật ngược Mặt Sau 180°
+            </button>
         </div>
 
         <!-- KHUNG CAMERA CHỤP 2 MẶT CÀ VẸT (LẤY ĐÚNG ẢNH TRONG VIỀN XANH) -->
@@ -760,7 +780,7 @@
         resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // ================= CHỤP ĐÚNG KHUNG VIỀN XANH & UPLOAD ẢNH CÀ VẸT =================
+    // ================= XỬ LÝ CHỤP KHUNG VIỀN XANH & UPLOAD TỰ XOAY + CẮT VIỀN =================
     let cavetStream = null;
     let cavetStep = 1;
 
@@ -795,7 +815,7 @@
             container.style.display = 'flex';
             container.scrollIntoView({ behavior: 'smooth' });
         } catch (err) {
-            alert("Không thể mở Camera trực tiếp. Bạn có thể bấm nút 'Tải Mặt Trước / Mặt Sau từ máy' bên dưới!");
+            alert("Không thể mở Camera trực tiếp. Bạn hãy bấm nút 'Tải Mặt Trước / Mặt Sau' bên dưới!");
         }
     }
 
@@ -825,7 +845,7 @@
         }
     }
 
-    // Cắt CHÍNH XÁC vùng nằm bên trong khung viền xanh (không tự dò cắt viền)
+    // 1. CHỤP CAMERA: Lấy CHÍNH XÁC vùng nằm bên trong khung viền xanh (KHÔNG tự cắt viền)
     function extractExactGuideBoxFromVideo(video, guideBox) {
         const vw = video.videoWidth;
         const vh = video.videoHeight;
@@ -856,6 +876,155 @@
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outCanvas.width, outCanvas.height);
+
+        return outCanvas;
+    }
+
+    // 2. UPLOAD ẢNH TỪ MÁY: Nếu ảnh bị chụp dọc (cao > rộng) -> Tự động xoay ngang 90 độ chống bóp méo A4
+    function normalizeUploadedOrientation(img) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const isPortrait = ih > iw;
+
+        // Giới hạn cạnh dài tối đa 1800px để quét biên nhanh và mượt
+        const maxSide = 1800;
+        const scale = Math.min(1, maxSide / Math.max(iw, ih));
+        const sw = Math.round(iw * scale);
+        const sh = Math.round(ih * scale);
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        if (isPortrait) {
+            // Xoay ngang 90 độ ngược chiều kim đồng hồ để đưa thẻ đứng thành thẻ nằm ngang
+            canvas.width = sh;
+            canvas.height = sw;
+            ctx.translate(0, sw);
+            ctx.rotate(-Math.PI / 2);
+            ctx.drawImage(img, 0, 0, sw, sh);
+        } else {
+            canvas.width = sw;
+            canvas.height = sh;
+            ctx.drawImage(img, 0, 0, sw, sh);
+        }
+
+        return { canvas, wasRotated: isPortrait };
+    }
+
+    // 3. UPLOAD ẢNH TỪ MÁY: Tự động dò 4 cạnh thẻ cà vẹt và cắt bỏ nền thừa xung quanh
+    function detectCardEdgesAndCrop(sourceCanvas) {
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+        const imgData = ctx.getImageData(0, 0, w, h).data;
+
+        function getPixel(x, y) {
+            const idx = (y * w + x) * 4;
+            return { r: imgData[idx], g: imgData[idx + 1], b: imgData[idx + 2] };
+        }
+
+        function colorDiff(p1, p2) {
+            return Math.abs(p1.r - p2.r) + Math.abs(p1.g - p2.g) + Math.abs(p1.b - p2.b);
+        }
+
+        // Quét sâu vào tới 38% mỗi cạnh để cắt được cả trường hợp chụp từ xa dính nhiều mặt bàn
+        const maxScanX = Math.floor(w * 0.38);
+        const maxScanY = Math.floor(h * 0.38);
+        const edgeThreshold = 40;
+
+        let topEdge = 0;
+        let topScores = [];
+        for (let x = Math.floor(w * 0.25); x < Math.floor(w * 0.75); x += 8) {
+            const bgRef = getPixel(x, 3);
+            for (let y = 5; y < maxScanY; y += 2) {
+                const cur = getPixel(x, y);
+                const next = getPixel(x, y + 4);
+                if (colorDiff(cur, bgRef) > edgeThreshold && colorDiff(cur, next) < 30) {
+                    topScores.push(y);
+                    break;
+                }
+            }
+        }
+
+        let bottomEdge = h;
+        let bottomScores = [];
+        for (let x = Math.floor(w * 0.25); x < Math.floor(w * 0.75); x += 8) {
+            const bgRef = getPixel(x, h - 4);
+            for (let y = h - 6; y > h - maxScanY; y -= 2) {
+                const cur = getPixel(x, y);
+                const prev = getPixel(x, y - 4);
+                if (colorDiff(cur, bgRef) > edgeThreshold && colorDiff(cur, prev) < 30) {
+                    bottomScores.push(y);
+                    break;
+                }
+            }
+        }
+
+        let leftEdge = 0;
+        let leftScores = [];
+        for (let y = Math.floor(h * 0.25); y < Math.floor(h * 0.75); y += 8) {
+            const bgRef = getPixel(3, y);
+            for (let x = 5; x < maxScanX; x += 2) {
+                const cur = getPixel(x, y);
+                const next = getPixel(x + 4, y);
+                if (colorDiff(cur, bgRef) > edgeThreshold && colorDiff(cur, next) < 30) {
+                    leftScores.push(x);
+                    break;
+                }
+            }
+        }
+
+        let rightEdge = w;
+        let rightScores = [];
+        for (let y = Math.floor(h * 0.25); y < Math.floor(h * 0.75); y += 8) {
+            const bgRef = getPixel(w - 4, y);
+            for (let x = w - 6; x > w - maxScanX; x -= 2) {
+                const cur = getPixel(x, y);
+                const prev = getPixel(x - 4, y);
+                if (colorDiff(cur, bgRef) > edgeThreshold && colorDiff(cur, prev) < 30) {
+                    rightScores.push(x);
+                    break;
+                }
+            }
+        }
+
+        function getMedian(arr, fallback) {
+            if (!arr || arr.length < 5) return fallback;
+            arr.sort((a, b) => a - b);
+            return arr[Math.floor(arr.length / 2)];
+        }
+
+        topEdge = Math.min(maxScanY, getMedian(topScores, 0));
+        bottomEdge = Math.max(h - maxScanY, getMedian(bottomScores, h));
+        leftEdge = Math.min(maxScanX, getMedian(leftScores, 0));
+        rightEdge = Math.max(w - maxScanX, getMedian(rightScores, w));
+
+        let cropW = rightEdge - leftEdge;
+        let cropH = bottomEdge - topEdge;
+
+        // Cân bằng lại đúng tỷ lệ khung A4 (170 : 123) từ tâm thẻ để không bao giờ bị bóp méo hình
+        const stdRatio = 170 / 123;
+        const currentRatio = cropW / cropH;
+
+        if (currentRatio > stdRatio) {
+            const targetW = Math.floor(cropH * stdRatio);
+            leftEdge += Math.floor((cropW - targetW) / 2);
+            cropW = targetW;
+        } else {
+            const targetH = Math.floor(cropW / stdRatio);
+            topEdge += Math.floor((cropH - targetH) / 2);
+            cropH = targetH;
+        }
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = 1700;
+        outCanvas.height = 1230;
+        const outCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+        outCtx.imageSmoothingEnabled = true;
+        outCtx.imageSmoothingQuality = 'high';
+        outCtx.drawImage(sourceCanvas, leftEdge, topEdge, cropW, cropH, 0, 0, outCanvas.width, outCanvas.height);
 
         return outCanvas;
     }
@@ -956,12 +1125,34 @@
         scaleCavetA4Preview();
     }
 
+    // Lật ngược 180 độ nếu ảnh xoay ngang bị ngược đầu chữ
+    function flipCavetSide180(sideNum) {
+        const imgEl = document.getElementById(sideNum === 1 ? 'img-cavet-front-view' : 'img-cavet-back-view');
+        if (!imgEl || !imgEl.src || imgEl.style.display === 'none') {
+            showToast("⚠️ Chưa có ảnh để lật!");
+            return;
+        }
+        const tempImg = new Image();
+        tempImg.onload = function () {
+            const c = document.createElement('canvas');
+            c.width = tempImg.width;
+            c.height = tempImg.height;
+            const ctx = c.getContext('2d');
+            ctx.translate(c.width, c.height);
+            ctx.rotate(Math.PI);
+            ctx.drawImage(tempImg, 0, 0);
+            imgEl.src = c.toDataURL('image/jpeg', 0.96);
+            showToast("🔄 Đã lật ngược ảnh 180°!");
+        };
+        tempImg.src = imgEl.src;
+    }
+
+    // Chụp camera: KHÔNG cắt viền, lấy đúng khung xanh
     function snapCavetStep() {
         const video = document.getElementById('capture-video');
         const guideBox = document.getElementById('capture-guide-box');
         if (!video.videoWidth || !video.videoHeight) return;
 
-        // Lấy đúng ảnh trong khung viền xanh
         const exactRegionCanvas = extractExactGuideBoxFromVideo(video, guideBox);
         const scannerCanvas = applyScannerEffectAndRoundCorners(exactRegionCanvas);
         const imgBase64 = scannerCanvas.toDataURL('image/jpeg', 0.96);
@@ -978,7 +1169,7 @@
         }
     }
 
-    // Xử lý Upload ảnh có sẵn từ máy cho Mặt Trước (1) hoặc Mặt Sau (2)
+    // Tải ảnh từ máy: Tự xoay ngang nếu dọc + Tự cắt viền thẻ
     function handleCavetFileUpload(input, sideNum) {
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
@@ -986,21 +1177,22 @@
         const url = URL.createObjectURL(file);
 
         img.onload = function () {
-            const canvas = document.createElement('canvas');
-            canvas.width = 1700;
-            canvas.height = 1230;
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            // Bước 1: Kiểm tra dọc/ngang -> Tự xoay ngang chống bóp A4
+            const { canvas: orientedCanvas, wasRotated } = normalizeUploadedOrientation(img);
 
-            const scannerCanvas = applyScannerEffectAndRoundCorners(canvas);
+            // Bước 2: Tự động dò 4 cạnh và cắt viền thẻ
+            const edgeCroppedCanvas = detectCardEdgesAndCrop(orientedCanvas);
+
+            // Bước 3: Làm sáng nét chuẩn Scanner & bo góc
+            const scannerCanvas = applyScannerEffectAndRoundCorners(edgeCroppedCanvas);
             const imgBase64 = scannerCanvas.toDataURL('image/jpeg', 0.96);
             setCavetSideImage(sideNum, imgBase64);
 
             URL.revokeObjectURL(url);
             input.value = '';
-            showToast(sideNum === 1 ? "✅ Đã tải lên Mặt Trước Cà Vẹt!" : "✅ Đã tải lên Mặt Sau Cà Vẹt!");
+            const sideName = sideNum === 1 ? "Mặt Trước" : "Mặt Sau";
+            const rotateMsg = wasRotated ? " (đã tự xoay ngang & cắt viền)" : " (đã tự cắt viền)";
+            showToast(`✅ Đã tải ${sideName}${rotateMsg}!`, 3000);
         };
         img.src = url;
     }
