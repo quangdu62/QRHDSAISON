@@ -253,36 +253,6 @@
             font-weight: bold;
             word-break: break-all;
         }
-        .cavet-upload-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .btn-upload-cavet {
-            margin-top: 0 !important;
-            padding: 12px 8px !important;
-            background-color: #0284c7 !important;
-            font-size: 13.5px !important;
-            border-radius: 8px !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-        .btn-upload-cavet:hover {
-            background-color: #0369a1 !important;
-        }
-        .btn-rotate-cavet {
-            margin-top: 0 !important;
-            padding: 10px 8px !important;
-            background-color: #475569 !important;
-            font-size: 13.5px !important;
-            border-radius: 8px !important;
-        }
-        .btn-rotate-cavet:hover {
-            background-color: #334155 !important;
-        }
         #camera-capture-container {
             display: none;
             flex-direction: column;
@@ -448,13 +418,6 @@
                 <span>Phóng to</span>
             </div>
 
-            <div style="margin-top: 10px; text-align: center; background: #1e293b; padding: 8px; border-radius: 6px; border: 1px dashed #38bdf8;">
-                <label for="qr-p8-file-input" style="color: #38bdf8; font-size: 13px; font-weight: bold; cursor: pointer; display: block; margin-top: 0;">
-                    📁 Bấm chọn ảnh QR từ máy hoặc chụp trực tiếp
-                </label>
-                <input type="file" id="qr-p8-file-input" accept="image/*" style="display: none;" onchange="scanPage8QRFromFile(this)">
-            </div>
-
             <button type="button" onclick="stopPage8ContractScanner()" style="margin-top: 8px; padding: 10px; background: #dc2626; font-size: 14px;">Đóng Camera Quét</button>
         </div>
 
@@ -504,7 +467,7 @@
     <!-- ================= TAB 2: SCAN CÀ VẸT (KHỔ A4 CÁCH 4 VIỀN 2CM) ================= -->
     <div id="tab-cavet-section" style="display: none;">
         <h2 style="color: #d97706;">SCAN CÀ VẸT XE</h2>
-        <div class="sub-title" style="border-bottom-color: #d97706;">Chụp khung viền xanh hoặc tải ảnh (tự cắt sát ruột thẻ)</div>
+        <div class="sub-title" style="border-bottom-color: #d97706;">Chụp khung viền xanh & xuất PDF A4</div>
 
         <!-- Ô NHẬP THÔNG TIN ĐẶT TÊN FILE PDF (MRC [Số Hợp Đồng] [Tên Khách Hàng]) -->
         <div class="cavet-info-box">
@@ -519,34 +482,12 @@
             </div>
         </div>
 
-        <!-- NÚT 1: CHỤP CAMERA LẤY ĐÚNG KHUNG VIỀN XANH -->
+        <!-- NÚT CHỤP CAMERA LẤY ĐÚNG KHUNG VIỀN XANH -->
         <button type="button" onclick="openCavetCaptureModal()" style="margin-top: 5px; background-color: #d97706; font-size: 16px;">
-            📸 Chụp Camera (Lấy đúng khung viền xanh)
+            📸 Chụp Camera 2 Mặt Cà Vẹt
         </button>
 
-        <!-- NÚT 2: TẢI ẢNH CÓ SẴN TRONG MÁY -->
-        <div class="cavet-upload-grid">
-            <button type="button" class="btn-upload-cavet" onclick="document.getElementById('cavet-file-front').click()">
-                📁 Tải Mặt Trước (Tự cắt viền)
-            </button>
-            <button type="button" class="btn-upload-cavet" onclick="document.getElementById('cavet-file-back').click()">
-                📁 Tải Mặt Sau (Tự cắt viền)
-            </button>
-            <input type="file" id="cavet-file-front" accept="image/*" style="display: none;" onchange="handleCavetFileUpload(this, 1)">
-            <input type="file" id="cavet-file-back" accept="image/*" style="display: none;" onchange="handleCavetFileUpload(this, 2)">
-        </div>
-
-        <!-- NÚT XOAY 4 CHIỀU (MỖI LẦN BẤM XOAY 90° ĐỂ CHỌN MẶT CHUẨN) -->
-        <div class="cavet-upload-grid" style="margin-top: 6px;">
-            <button type="button" class="btn-rotate-cavet" onclick="rotateCavetSide90(1)">
-                🔄 Xoay mặt trước
-            </button>
-            <button type="button" class="btn-rotate-cavet" onclick="rotateCavetSide90(2)">
-                🔄 Xoay mặt sau
-            </button>
-        </div>
-
-        <!-- KHUNG CAMERA CHỤP 2 MẶT CÀ VẸT -->
+        <!-- KHUNG CAMERA CHỤP 2 MẶT CÀ VẸT (LẤY ĐÚNG ẢNH TRONG VIỀN XANH) -->
         <div id="camera-capture-container">
             <div id="capture-step-title" style="color: #fbbf24; font-weight: bold; font-size: 14px; text-align: center;">
                 🏍️ BƯỚC 1/2: ĐANG CHỤP MẶT TRƯỚC CÀ VẸT
@@ -604,8 +545,21 @@
     const ORIGINAL_PAGE_TITLE = document.title;
 
     // Khóa cứng thông tin ngân hàng bằng mã hóa Base64 + kiểm tra toàn vẹn
-    const _0xBank = atob("SERCLTAwMjcwNDA3MDAxNDYwMS1wcmludC5wbmc=");
-    const _0xAcc  = atob("SEQgU0FJU09O");
+    const _0xBank = atob("SERCLTAwMjcwNDA3MDAxNDYwMS1wcmludC5wbmc="); // HDB-002704070014601-print.png
+    const _0xAcc  = atob("SEQgU0FJU09O"); // HD SAISON
+
+    // Chặn chuột phải & phím tắt xem mã nguồn (F12 / Ctrl+U / Ctrl+Shift+I)
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', function(e) {
+        if (
+            e.key === 'F12' ||
+            (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+            (e.ctrlKey && e.key === 'u')
+        ) {
+            e.preventDefault();
+            return false;
+        }
+    });
 
     function verifyIntegrity() {
         return (_0xBank === "HDB-002704070014601-print.png" && _0xAcc === "HD SAISON");
@@ -613,7 +567,6 @@
 
     function showToast(msg, duration = 2500) {
         const toast = document.getElementById('custom-toast');
-        if (!toast) return;
         toast.innerText = msg;
         toast.style.display = 'block';
         setTimeout(() => {
@@ -640,7 +593,7 @@
 
     // ================= CHUYỂN TAB =================
     function switchMainTab(tabName) {
-        if (typeof stopPage8ContractScanner === 'function') stopPage8ContractScanner();
+        stopPage8ContractScanner();
         closeCavetCaptureModal();
 
         const tabQr = document.getElementById('tab-qr-section');
@@ -743,10 +696,12 @@
         document.getElementById("infoFirstDate").innerText = firstVN ? ("Ngày thanh toán đầu tiên: " + firstVN) : "";
         document.getElementById("infoLastDate").innerText = lastVN ? ("Ngày thanh toán cuối cùng: " + lastVN) : "";
 
+        // Tính toán số ngày chênh lệch từ ngày ký HĐ đến ngày thanh toán đầu tiên
         var diffDiv = document.getElementById("infoDayDiff");
         if (contractISO && firstISO) {
             var dateContract = new Date(contractISO);
             var dateFirst = new Date(firstISO);
+            
             var timeDiff = dateFirst.getTime() - dateContract.getTime();
             var totalDays = Math.ceil(timeDiff / (1000 * 3600 * 24));
 
@@ -766,14 +721,12 @@
         resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // ================= XỬ LÝ CHỤP CAMERA VIỀN XANH & TỰ CẮT SÁT RUỘT CÀ VẸT =================
+    // ================= CHỤP ĐÚNG KHUNG VIỀN XANH CÀ VẸT =================
     let cavetStream = null;
     let cavetStep = 1;
-    const cavetRawData = { 1: null, 2: null };
-    const cavetRotAngle = { 1: 0, 2: 0 };
 
     async function openCavetCaptureModal() {
-        if (typeof stopPage8ContractScanner === 'function') stopPage8ContractScanner();
+        stopPage8ContractScanner();
         closeCavetCaptureModal();
         const container = document.getElementById('camera-capture-container');
         const video = document.getElementById('capture-video');
@@ -803,7 +756,7 @@
             container.style.display = 'flex';
             container.scrollIntoView({ behavior: 'smooth' });
         } catch (err) {
-            alert("Không thể mở Camera trực tiếp. Bạn hãy bấm nút 'Tải Mặt Trước / Mặt Sau' bên dưới!");
+            alert("Không thể mở Camera trực tiếp. Vui lòng kiểm tra quyền truy cập Camera của trình duyệt!");
         }
     }
 
@@ -833,7 +786,7 @@
         }
     }
 
-    // 1. CHỤP CAMERA: Lấy chính xác vùng bên trong khung viền xanh (KHÔNG tự cắt viền)
+    // Cắt CHÍNH XÁC vùng nằm bên trong khung viền xanh
     function extractExactGuideBoxFromVideo(video, guideBox) {
         const vw = video.videoWidth;
         const vh = video.videoHeight;
@@ -868,111 +821,7 @@
         return outCanvas;
     }
 
-    // 2. UPLOAD ẢNH: Tự xoay ngang nếu dọc (chiều cao > chiều rộng)
-    function normalizeUploadedOrientation(img) {
-        const iw = img.naturalWidth || img.width;
-        const ih = img.naturalHeight || img.height;
-        const isPortrait = ih > iw;
-
-        const maxSide = 1600;
-        const scale = Math.min(1, maxSide / Math.max(iw, ih));
-        const sw = Math.round(iw * scale);
-        const sh = Math.round(ih * scale);
-
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-
-        if (isPortrait) {
-            canvas.width = sh;
-            canvas.height = sw;
-            ctx.translate(0, sw);
-            ctx.rotate(-Math.PI / 2);
-            ctx.drawImage(img, 0, 0, sw, sh);
-        } else {
-            canvas.width = sw;
-            canvas.height = sh;
-            ctx.drawImage(img, 0, 0, sw, sh);
-        }
-
-        return { canvas, wasRotated: isPortrait };
-    }
-
-    // 3. UPLOAD ẢNH: Tách sát ruột phôi màu vàng-cam của Cà vẹt (bỏ viền ép plastic & nền bàn)
-    function cropInnerCavetCard(sourceCanvas) {
-        const w = sourceCanvas.width;
-        const h = sourceCanvas.height;
-        const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
-        const data = ctx.getImageData(0, 0, w, h).data;
-
-        const colHits = new Uint16Array(w);
-        const rowHits = new Uint16Array(h);
-        let totalWarm = 0;
-
-        for (let y = 0; y < h; y += 2) {
-            for (let x = 0; x < w; x += 2) {
-                const i = (y * w + x) * 4;
-                const r = data[i], g = data[i + 1], b = data[i + 2];
-                // Dải màu phôi vàng/cam của cà vẹt xe (R > B rõ rệt, loại bỏ nền bàn xám & nhựa plastic trong)
-                if (r > 125 && g > 95 && (r - b) > 32 && (g - b) > 15) {
-                    colHits[x]++;
-                    rowHits[y]++;
-                    totalWarm++;
-                }
-            }
-        }
-
-        let minX = 0, maxX = w - 1, minY = 0, maxY = h - 1;
-        if (totalWarm > 300) {
-            const minColCount = Math.max(4, Math.floor((h / 2) * 0.14));
-            const minRowCount = Math.max(4, Math.floor((w / 2) * 0.14));
-
-            for (let x = 0; x < w; x += 2) {
-                if (colHits[x] >= minColCount) { minX = x; break; }
-            }
-            for (let x = w - 1 - ((w - 1) % 2); x >= 0; x -= 2) {
-                if (colHits[x] >= minColCount) { maxX = x; break; }
-            }
-            for (let y = 0; y < h; y += 2) {
-                if (rowHits[y] >= minRowCount) { minY = y; break; }
-            }
-            for (let y = h - 1 - ((h - 1) % 2); y >= 0; y -= 2) {
-                if (rowHits[y] >= minRowCount) { maxY = y; break; }
-            }
-        }
-
-        let cropW = maxX - minX;
-        let cropH = maxY - minY;
-
-        if (cropW < w * 0.25 || cropH < h * 0.25) {
-            minX = 0; minY = 0; cropW = w; cropH = h;
-        }
-
-        // Cân tỷ lệ chuẩn 170 : 123 từ tâm thẻ để không bao giờ bị bóp méo trên A4
-        const stdRatio = 170 / 123;
-        const currentRatio = cropW / cropH;
-        if (currentRatio > stdRatio) {
-            const targetW = Math.floor(cropH * stdRatio);
-            minX += Math.floor((cropW - targetW) / 2);
-            cropW = targetW;
-        } else {
-            const targetH = Math.floor(cropW / stdRatio);
-            minY += Math.floor((cropH - targetH) / 2);
-            cropH = targetH;
-        }
-
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = 1700;
-        outCanvas.height = 1230;
-        const oCtx = outCanvas.getContext('2d', { willReadFrequently: true });
-        oCtx.imageSmoothingEnabled = true;
-        oCtx.imageSmoothingQuality = 'high';
-        oCtx.drawImage(sourceCanvas, minX, minY, cropW, cropH, 0, 0, 1700, 1230);
-        return outCanvas;
-    }
-
-    function enhanceScannerTone(canvas) {
+    function applyScannerEffectAndRoundCorners(canvas) {
         const w = canvas.width;
         const h = canvas.height;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -986,22 +835,33 @@
         }
 
         const totalSamples = data.length / 16;
-        let sum = 0, whitePoint = 235, blackPoint = 25;
+        let sum = 0;
+        let whitePoint = 235;
+        let blackPoint = 25;
+
         for (let i = 255; i >= 0; i--) {
             sum += lumHist[i];
-            if (sum >= totalSamples * 0.06) { whitePoint = Math.max(175, i); break; }
+            if (sum >= totalSamples * 0.06) {
+                whitePoint = Math.max(175, i);
+                break;
+            }
         }
         sum = 0;
         for (let i = 0; i < 256; i++) {
             sum += lumHist[i];
-            if (sum >= totalSamples * 0.02) { blackPoint = Math.min(60, i); break; }
+            if (sum >= totalSamples * 0.02) {
+                blackPoint = Math.min(60, i);
+                break;
+            }
         }
 
         const range = Math.max(1, whitePoint - blackPoint);
         const lut = new Uint8ClampedArray(256);
         for (let i = 0; i < 256; i++) {
-            let norm = Math.max(0, Math.min(1, (i - blackPoint) / range));
-            lut[i] = Math.min(255, Math.max(0, Math.round(Math.pow(norm, 0.90) * 255 * 1.03)));
+            let normalized = (i - blackPoint) / range;
+            normalized = Math.max(0, Math.min(1, normalized));
+            const enhanced = Math.pow(normalized, 0.90) * 255;
+            lut[i] = Math.min(255, Math.max(0, Math.round(enhanced * 1.03)));
         }
 
         for (let i = 0; i < data.length; i += 4) {
@@ -1010,12 +870,7 @@
             data[i + 2] = lut[data[i + 2]];
         }
         ctx.putImageData(imageData, 0, 0);
-        return canvas;
-    }
 
-    function applyRoundedCornersOnly(canvas) {
-        const w = canvas.width;
-        const h = canvas.height;
         const finalCanvas = document.createElement('canvas');
         finalCanvas.width = w;
         finalCanvas.height = h;
@@ -1062,95 +917,26 @@
         scaleCavetA4Preview();
     }
 
-    // Xoay 4 chiều (90° -> 180° -> 270° -> 360°)
-    function rotateCavetSide90(sideNum) {
-        const rawSrc = cavetRawData[sideNum];
-        if (!rawSrc) {
-            showToast("⚠️ Chưa có ảnh để xoay!");
-            return;
-        }
-        cavetRotAngle[sideNum] = (cavetRotAngle[sideNum] + 90) % 360;
-        const angle = cavetRotAngle[sideNum];
-
-        const tempImg = new Image();
-        tempImg.onload = function () {
-            const c = document.createElement('canvas');
-            c.width = 1700;
-            c.height = 1230;
-            const ctx = c.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-
-            ctx.translate(c.width / 2, c.height / 2);
-            ctx.rotate((angle * Math.PI) / 180);
-
-            if (angle === 90 || angle === 270) {
-                ctx.drawImage(tempImg, -c.height / 2, -c.width / 2, c.height, c.width);
-            } else {
-                ctx.drawImage(tempImg, -c.width / 2, -c.height / 2, c.width, c.height);
-            }
-
-            const roundedCanvas = applyRoundedCornersOnly(c);
-            setCavetSideImage(sideNum, roundedCanvas.toDataURL('image/jpeg', 0.96));
-            const sideLabel = sideNum === 1 ? "mặt trước" : "mặt sau";
-            showToast(`🔄 Đã xoay ${sideLabel} (${angle === 0 ? 360 : angle}°)`);
-        };
-        tempImg.src = rawSrc;
-    }
-
-    // Chụp camera: Lấy đúng khung xanh, KHÔNG cắt viền
     function snapCavetStep() {
         const video = document.getElementById('capture-video');
         const guideBox = document.getElementById('capture-guide-box');
         if (!video.videoWidth || !video.videoHeight) return;
 
+        // Lấy đúng ảnh trong khung viền xanh
         const exactRegionCanvas = extractExactGuideBoxFromVideo(video, guideBox);
-        const enhancedCanvas = enhanceScannerTone(exactRegionCanvas);
-        const rawBase64 = enhancedCanvas.toDataURL('image/jpeg', 0.96);
-        const finalBase64 = applyRoundedCornersOnly(enhancedCanvas).toDataURL('image/jpeg', 0.96);
+        const scannerCanvas = applyScannerEffectAndRoundCorners(exactRegionCanvas);
+        const imgBase64 = scannerCanvas.toDataURL('image/jpeg', 0.96);
 
         if (cavetStep === 1) {
-            cavetRawData[1] = rawBase64;
-            cavetRotAngle[1] = 0;
-            setCavetSideImage(1, finalBase64);
+            setCavetSideImage(1, imgBase64);
             cavetStep = 2;
             updateCavetStepUI();
             showToast("✅ Đã lưu Mặt Trước trong viền xanh! Hãy chụp tiếp MẶT SAU.");
         } else {
-            cavetRawData[2] = rawBase64;
-            cavetRotAngle[2] = 0;
-            setCavetSideImage(2, finalBase64);
+            setCavetSideImage(2, imgBase64);
             closeCavetCaptureModal();
             showToast("🎉 Hoàn tất chụp 2 mặt Cà Vẹt!");
         }
-    }
-
-    // Upload ảnh từ máy: Tự xoay ngang nếu dọc + Tách sát ruột thẻ vàng-cam
-    function handleCavetFileUpload(input, sideNum) {
-        if (!input.files || !input.files[0]) return;
-        const file = input.files[0];
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-
-        img.onload = function () {
-            const { canvas: orientedCanvas, wasRotated } = normalizeUploadedOrientation(img);
-            const croppedCanvas = cropInnerCavetCard(orientedCanvas);
-            const enhancedCanvas = enhanceScannerTone(croppedCanvas);
-
-            const rawBase64 = enhancedCanvas.toDataURL('image/jpeg', 0.96);
-            const finalBase64 = applyRoundedCornersOnly(enhancedCanvas).toDataURL('image/jpeg', 0.96);
-
-            cavetRawData[sideNum] = rawBase64;
-            cavetRotAngle[sideNum] = 0;
-            setCavetSideImage(sideNum, finalBase64);
-
-            URL.revokeObjectURL(url);
-            input.value = '';
-            const sideName = sideNum === 1 ? "Mặt Trước" : "Mặt Sau";
-            const rotateMsg = wasRotated ? " (đã tự xoay ngang & cắt viền)" : " (đã tự cắt viền)";
-            showToast(`✅ Đã tải ${sideName}${rotateMsg}!`, 3000);
-        };
-        img.src = url;
     }
 
     async function printOrExportCavet() {
@@ -1356,7 +1142,6 @@
             }
             return grayToCanvas(out, k.w, k.h);
         }
-        const V2D = ['raw', 'flat', 'inv', 'flatinv', 'adapt', 'adaptinv'];
 
         const FORMATS_ALL = ['qr_code', 'data_matrix', 'code_128', 'code_39', 'code_93', 'itf', 'ean_13', 'ean_8', 'codabar', 'upc_a', 'upc_e'];
         let nativeDet = null, nativeTried = false;
@@ -1476,29 +1261,6 @@
             if (sp.sq) { w = h = sp.sq * Math.min(vis.w, vis.h); } else { w = sp.w * vis.w; h = sp.h * vis.h; }
             return { x: vis.x + (vis.w - w) / 2, y: vis.y + (vis.h - h) / 2, w, h };
         }
-        function plan2D(iw, ih) {
-            const m = Math.min(iw, ih), P = [{ roi: { x: 0, y: 0, w: iw, h: ih }, target: 1400 }];
-            const axis = (len, side) => {
-                const step = side / 2, n = len > side ? Math.ceil((len - side) / step) + 1 : 1;
-                return n > 1 ? Array.from({ length: n }, (_, i) => side / 2 + i * (len - side) / (n - 1)) : [len / 2];
-            };
-            for (const s of [.8, .55, .38, .26]) {
-                const side = s * m, tiles = [];
-                for (const cy of axis(ih, side)) for (const cx of axis(iw, side)) tiles.push({ cx, cy });
-                tiles.sort((a, b) => Math.hypot(a.cx - iw / 2, a.cy - ih / 2) - Math.hypot(b.cx - iw / 2, b.cy - ih / 2));
-                for (const t of tiles) P.push({ roi: { x: t.cx - side / 2, y: t.cy - side / 2, w: side, h: side }, target: 900 });
-            }
-            return P;
-        }
-        async function loadImage(file) {
-            try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {}
-            return await new Promise((res, rej) => {
-                const img = new Image(), url = URL.createObjectURL(file);
-                img.onload = () => res(img);
-                img.onerror = rej;
-                img.src = url;
-            });
-        }
 
         let stream = null, track = null, running = false, token = 0;
 
@@ -1559,8 +1321,8 @@
                 const my = ++token;
                 scanLoop(my);
             } catch (err) {
-                status.innerText = 'Không mở được camera – hãy bấm "chọn ảnh" bên dưới';
-                alert('Không thể mở camera trực tiếp. Bạn bấm dòng chữ xanh bên dưới để chụp/chọn ảnh!');
+                status.innerText = 'Không mở được camera – hãy cấp quyền Camera cho trình duyệt';
+                alert('Không thể mở camera trực tiếp. Vui lòng kiểm tra quyền truy cập Camera của trình duyệt!');
             }
         };
 
@@ -1588,40 +1350,6 @@
                 await sleep(45);
             }
         }
-
-        window.scanPage8QRFromFile = async function (input) {
-            const f = input.files && input.files[0];
-            if (!f) return;
-            showToast('⏳ Đang quét nhiều vùng + nhiều bộ lọc, chờ vài giây...', 4000);
-            try {
-                const img = await loadImage(f);
-                const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
-                const plan = plan2D(iw, ih);
-                const t0 = performance.now();
-                for (const p of plan) {
-                    const base = makeRoiCanvas(img, clampRoi(p.roi, iw, ih), p.target);
-                    const cache = newCache(base);
-                    for (const v of V2D) {
-                        const hits = await decodeCanvas(getVariant(cache, v));
-                        for (const h of hits) {
-                            const txt = cleanText(h.text);
-                            if (txt.length >= 3) {
-                                window.stopPage8ContractScanner();
-                                fillPage8ContractResult(txt);
-                                input.value = '';
-                                return;
-                            }
-                        }
-                    }
-                    if (performance.now() - t0 > 18000) break;
-                    await tick();
-                }
-                alert('Không đọc được mã trong ảnh. Hãy chụp gần hơn, đủ sáng, tránh chói/bóng và giữ nét!');
-            } catch (e) {
-                alert('Lỗi đọc ảnh: ' + e);
-            }
-            input.value = '';
-        };
     })();
 </script>
 
