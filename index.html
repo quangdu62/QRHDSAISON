@@ -233,6 +233,26 @@
         }
 
         /* ================= CSS TAB SCAN CÀ VẸT ================= */
+        .cavet-info-box {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+        .cavet-info-box label:first-child {
+            margin-top: 0;
+        }
+        .cavet-filename-preview {
+            margin-top: 8px;
+            font-size: 12.5px;
+            color: #92400e;
+            background: #fef3c7;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            word-break: break-all;
+        }
         #camera-capture-container {
             display: none;
             flex-direction: column;
@@ -456,6 +476,19 @@
         <h2 style="color: #d97706;">SCAN CÀ VẸT XE</h2>
         <div class="sub-title" style="border-bottom-color: #d97706;">Chụp tự động cắt viền & xuất PDF A4 (cách lề 2cm)</div>
 
+        <!-- Ô NHẬP THÔNG TIN ĐẶT TÊN FILE PDF (MRC [Số Hợp Đồng] [Tên Khách Hàng]) -->
+        <div class="cavet-info-box">
+            <label>Số Hợp Đồng:</label>
+            <input type="text" id="cavet_contract" placeholder="VD: DL038007989" oninput="this.value = this.value.toUpperCase(); updateCavetFilePreview();">
+
+            <label style="margin-top: 10px;">Tên Khách Hàng:</label>
+            <input type="text" id="cavet_name" placeholder="VD: NGUYEN VAN A" oninput="this.value = this.value.toUpperCase(); updateCavetFilePreview();">
+
+            <div class="cavet-filename-preview" id="cavet-filename-preview">
+                Tên file PDF xuất ra: MRC.pdf
+            </div>
+        </div>
+
         <button type="button" onclick="openCavetCaptureModal()" style="margin-top: 5px; background-color: #d97706; font-size: 16px;">
             📸 Chụp Ảnh 2 Mặt Cà Vẹt
         </button>
@@ -515,6 +548,8 @@
 <div id="cavet-print-chamber"></div>
 
 <script>
+    const ORIGINAL_PAGE_TITLE = document.title;
+
     // Khóa cứng thông tin ngân hàng bằng mã hóa Base64 + kiểm tra toàn vẹn
     const _0xBank = atob("SERCLTAwMjcwNDA3MDAxNDYwMS1wcmludC5wbmc="); // HDB-002704070014601-print.png
     const _0xAcc  = atob("SEQgU0FJU09O"); // HD SAISON
@@ -545,6 +580,23 @@
         }, duration);
     }
 
+    // ================= TẠO TÊN FILE PDF CHUẨN: MRC [SỐ HỢP ĐỒNG] [TÊN KHÁCH HÀNG] =================
+    function buildCavetPdfBaseName() {
+        const hd = (document.getElementById('cavet_contract')?.value || '').trim().toUpperCase();
+        const kh = (document.getElementById('cavet_name')?.value || '').trim().toUpperCase();
+        const parts = ['MRC'];
+        if (hd) parts.push(hd);
+        if (kh) parts.push(kh);
+        return parts.join(' ').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function updateCavetFilePreview() {
+        const previewEl = document.getElementById('cavet-filename-preview');
+        if (previewEl) {
+            previewEl.innerText = 'Tên file PDF xuất ra: ' + buildCavetPdfBaseName() + '.pdf';
+        }
+    }
+
     // ================= CHUYỂN TAB =================
     function switchMainTab(tabName) {
         stopPage8ContractScanner();
@@ -559,6 +611,15 @@
         btnCavet.classList.remove('active', 'cavet-active');
 
         if (tabName === 'cavet') {
+            // Tự động đồng bộ Số HĐ & Tên KH từ tab QR sang nếu bên Scan cà vẹt đang trống
+            const qrHd = (document.getElementById('contract')?.value || '').trim().toUpperCase();
+            const qrKh = (document.getElementById('name')?.value || '').trim().toUpperCase();
+            const cvHd = document.getElementById('cavet_contract');
+            const cvKh = document.getElementById('cavet_name');
+            if (cvHd && !cvHd.value && qrHd) cvHd.value = qrHd;
+            if (cvKh && !cvKh.value && qrKh) cvKh.value = qrKh;
+            updateCavetFilePreview();
+
             tabQr.style.display = 'none';
             tabCavet.style.display = 'block';
             btnCavet.classList.add('active', 'cavet-active');
@@ -999,7 +1060,10 @@
     }
 
     async function printOrExportCavet() {
+        const baseName = buildCavetPdfBaseName();
+        const fileName = baseName + '.pdf';
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
         if (isMobile && window.html2canvas && window.jspdf) {
             const sheet = document.getElementById('cavet-a4-sheet');
             const chamber = document.getElementById('cavet-print-chamber');
@@ -1028,23 +1092,33 @@
                 chamber.innerHTML = '';
 
                 const pdfBlob = pdf.output('blob');
-                const pdfFile = new File([pdfBlob], 'Scan_Ca_Vet_A4.pdf', { type: 'application/pdf' });
+                const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
                 if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-                    await navigator.share({ files: [pdfFile], title: 'Scan_Ca_Vet_A4.pdf' });
+                    await navigator.share({ files: [pdfFile], title: fileName });
                 } else {
-                    pdf.save('Scan_Ca_Vet_A4.pdf');
+                    pdf.save(fileName);
                 }
-                showToast("✅ Đã xuất PDF Cà vẹt chuẩn A4 (cách lề 2cm)!");
+                showToast("✅ Đã xuất file: " + fileName);
             } catch (e) {
                 chamber.innerHTML = '';
+                document.title = baseName;
                 window.print();
+                setTimeout(() => { document.title = ORIGINAL_PAGE_TITLE; }, 1000);
             } finally {
                 btn.innerText = oldText;
                 btn.disabled = false;
             }
             return;
         }
-        window.print();
+
+        // Trên máy tính: đổi tiêu đề trang để trình duyệt tự đặt tên file PDF khi Lưu thành PDF
+        document.title = baseName;
+        setTimeout(() => {
+            window.print();
+            setTimeout(() => {
+                document.title = ORIGINAL_PAGE_TITLE;
+            }, 1000);
+        }, 50);
     }
 
     // ================= BỘ QUÉT QR SIÊU NHẠY TỪ TRANG 8 =================
