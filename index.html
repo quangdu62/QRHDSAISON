@@ -725,7 +725,7 @@
         var monthlyVal = parseInt(monthlyInput, 10);
         var monthlyText = "";
         if (!isNaN(monthlyVal) && monthlyVal > 0) {
-            monthlyText = "Số tiền trả hàng tháng (gốc + lãi chuẩn): " + monthlyVal.toLocaleString('vi-VN') + " VND (chưa phát sinh phí phạt)";
+            monthlyText = "Số tiền trả hàng tháng: " + monthlyVal.toLocaleString('vi-VN') + " VND (chưa bao gồm phí chậm thanh toán)";
         }
 
         var img = document.getElementById("qrImage");
